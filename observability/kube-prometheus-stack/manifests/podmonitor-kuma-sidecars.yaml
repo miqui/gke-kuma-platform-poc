@@ -1,0 +1,20 @@
+# Scrapes Kuma sidecar metrics (MeshMetric Prometheus backend: port 5670, /metrics) in the demo namespaces.
+# MeshMetric docs: https://kuma.io/docs/2.9.x/policies/meshmetric/
+# portNumber requires prometheus-operator >= v0.77 (chart 96.2.1 ships v0.95.2).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: kuma-sidecars
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames: [shop-frontend, shop-backend]
+  selector:
+    matchExpressions:
+      - {key: app, operator: Exists}   # adjust to the demo pods' actual labels
+  podMetricsEndpoints:
+    - portNumber: 5670
+      path: /metrics
+      interval: 30s

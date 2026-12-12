@@ -1,0 +1,84 @@
+# Pyrra SLOs for the demo shop. Metrics: Envoy sidecar series exposed via MeshMetric (inbound cluster localhost_*).
+# CRD: https://github.com/pyrra-dev/pyrra/blob/v0.10.2/examples/kubernetes/manifests/setup/pyrra-slo-CustomResourceDefinition.yaml
+# alerting.disabled=true: burn-rate alerts (with runbook_url) are defined once in
+# observability/kube-prometheus-stack/manifests/shop-slo-burn-rate.rules.yaml; Pyrra still emits recording rules + UI.
+# Latency SLI: share of requests completing within 500ms (Envoy upstream_rq_time histogram is in ms).
+apiVersion: pyrra.dev/v1alpha1
+kind: ServiceLevelObjective
+metadata:
+  name: shop-frontend-availability
+  namespace: observability
+  labels: {prometheus: k8s, role: alert-rules}
+  annotations:
+    runbook_url: https://github.com/miqui/gke-kuma-platform-poc/blob/main/docs/slo/slo-spec.md#runbook-availability-burn-page
+spec:
+  target: "99.5"
+  window: 4w
+  description: Non-5xx share of inbound requests to shop-frontend.
+  alerting: {disabled: true}
+  indicator:
+    ratio:
+      errors:
+        metric: envoy_cluster_upstream_rq_xx{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",envoy_response_code_class="5"}
+      total:
+        metric: envoy_cluster_upstream_rq_xx{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}
+---
+apiVersion: pyrra.dev/v1alpha1
+kind: ServiceLevelObjective
+metadata:
+  name: shop-frontend-latency
+  namespace: observability
+  labels: {prometheus: k8s, role: alert-rules}
+  annotations:
+    runbook_url: https://github.com/miqui/gke-kuma-platform-poc/blob/main/docs/slo/slo-spec.md#runbook-latency-burn-page
+spec:
+  target: "95"
+  window: 4w
+  description: 95% of shop-frontend requests complete within 500ms.
+  alerting: {disabled: true}
+  indicator:
+    latency:
+      success:
+        metric: envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500"}
+      total:
+        metric: envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}
+---
+apiVersion: pyrra.dev/v1alpha1
+kind: ServiceLevelObjective
+metadata:
+  name: shop-backend-availability
+  namespace: observability
+  labels: {prometheus: k8s, role: alert-rules}
+  annotations:
+    runbook_url: https://github.com/miqui/gke-kuma-platform-poc/blob/main/docs/slo/slo-spec.md#runbook-availability-burn-page
+spec:
+  target: "99.5"
+  window: 4w
+  description: Non-5xx share of inbound requests to shop-backend.
+  alerting: {disabled: true}
+  indicator:
+    ratio:
+      errors:
+        metric: envoy_cluster_upstream_rq_xx{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",envoy_response_code_class="5"}
+      total:
+        metric: envoy_cluster_upstream_rq_xx{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}
+---
+apiVersion: pyrra.dev/v1alpha1
+kind: ServiceLevelObjective
+metadata:
+  name: shop-backend-latency
+  namespace: observability
+  labels: {prometheus: k8s, role: alert-rules}
+  annotations:
+    runbook_url: https://github.com/miqui/gke-kuma-platform-poc/blob/main/docs/slo/slo-spec.md#runbook-latency-burn-page
+spec:
+  target: "99"
+  window: 4w
+  description: 99% of shop-backend requests complete within 500ms.
+  alerting: {disabled: true}
+  indicator:
+    latency:
+      success:
+        metric: envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500"}
+      total:
+        metric: envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}

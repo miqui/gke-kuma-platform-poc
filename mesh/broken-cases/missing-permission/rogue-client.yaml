@@ -1,0 +1,33 @@
+# A mesh member whose service tag (rogue_shop-frontend_svc_8080) has NO allow under default-deny.
+# Add NO MeshTrafficPermission for it. From it: kubectl -n shop-frontend exec deploy/rogue -c curl -- curl -s backend.shop-backend:8080
+apiVersion: v1
+kind: Service
+metadata: {name: rogue, namespace: shop-frontend}
+spec:
+  selector: {app: rogue}
+  ports: [{name: http, port: 8080, targetPort: 8080, appProtocol: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: rogue, namespace: shop-frontend}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: rogue}}
+  template:
+    metadata:
+      labels: {app: rogue}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: curl
+          image: curlimages/curl:8.11.1
+          command: ["sleep", "86400"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 64Mi}

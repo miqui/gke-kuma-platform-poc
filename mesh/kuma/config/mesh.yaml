@@ -1,0 +1,24 @@
+# Docs: https://kuma.io/docs/3.0.x/policies/mutual-tls/  (provided CA, dpCert rotation)
+# The CA secrets must exist before the Mesh is useful. First time, trigger the sync manually:
+#   kubectl -n kuma-system create job --from=cronjob/kuma-ca-sync ca-sync-now
+apiVersion: kuma.io/v1alpha1
+kind: Mesh
+metadata:
+  name: default
+spec:
+  mtls:
+    enabledBackend: cert-manager-ca
+    backends:
+      - name: cert-manager-ca
+        type: provided
+        mode: STRICT              # plaintext rejected between mesh services
+        dpCert:
+          requestTimeout: 10s
+          rotation:
+            expiration: 1h        # short-lived leaf certs; DPs renew before expiry
+        conf:
+          cert: {secret: kuma-mesh-ca-cert}
+          key: {secret: kuma-mesh-ca-key}
+  networking:
+    outbound:
+      passthrough: false

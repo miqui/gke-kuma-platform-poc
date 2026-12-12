@@ -1,0 +1,24 @@
+# Argo CD Application for the demo shop. NOT applied to any cluster.
+# kustomization.yaml in this dir lists only the workload manifests, so this file is not applied twice.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: demo-app
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/miqui/gke-kuma-platform-poc.git
+    targetRevision: main
+    path: mesh/demo-app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [ServerSideApply=true]
+    retry:
+      limit: 5
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

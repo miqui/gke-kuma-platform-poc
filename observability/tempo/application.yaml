@@ -1,0 +1,27 @@
+# Argo CD Application. NOT applied to any cluster.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: obs-tempo
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "11"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: tempo
+      targetRevision: 1.24.4   # pinned
+      helm:
+        releaseName: tempo
+        valueFiles:
+          - $values/observability/tempo/values.yaml
+    - repoURL: https://github.com/miqui/gke-kuma-platform-poc.git
+      targetRevision: main
+      ref: values
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

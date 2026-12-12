@@ -1,0 +1,33 @@
+# Argo CD Application. NOT applied to any cluster.
+# Multi-source (Argo CD >= 2.6): pinned upstream chart + values from this repo + local manifests.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: obs-kube-prometheus-stack
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 96.2.1   # pinned
+      helm:
+        releaseName: kube-prometheus-stack
+        valueFiles:
+          - $values/observability/kube-prometheus-stack/values.yaml
+    - repoURL: https://github.com/miqui/gke-kuma-platform-poc.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://github.com/miqui/gke-kuma-platform-poc.git
+      targetRevision: main
+      path: observability/kube-prometheus-stack/manifests   # dashboards, PodMonitor, SLO burn rules
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true   # required: CRDs of the chart exceed client-side annotation size

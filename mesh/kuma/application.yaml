@@ -1,0 +1,75 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kuma
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://kumahq.github.io/charts
+    chart: kuma
+    targetRevision: 3.0.1   # pinned
+    helm:
+      valuesObject:
+        controlPlane:
+          mode: zone
+          replicas: 2
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          envVars:
+            # Autopilot: sidecars need explicit requests. Env names follow kuma-cp config
+            # (KUMA_RUNTIME_KUBERNETES_INJECTOR_SIDECAR_CONTAINER_RESOURCES_*); not re-verified against docs.
+            KUMA_RUNTIME_KUBERNETES_INJECTOR_SIDECAR_CONTAINER_RESOURCES_REQUESTS_CPU: 50m
+            KUMA_RUNTIME_KUBERNETES_INJECTOR_SIDECAR_CONTAINER_RESOURCES_REQUESTS_MEMORY: 64Mi
+            KUMA_RUNTIME_KUBERNETES_INJECTOR_SIDECAR_CONTAINER_RESOURCES_LIMITS_CPU: 500m
+            KUMA_RUNTIME_KUBERNETES_INJECTOR_SIDECAR_CONTAINER_RESOURCES_LIMITS_MEMORY: 256Mi
+            # We create the default Mesh ourselves (mesh/kuma/config/mesh.yaml)
+            KUMA_DEFAULTS_SKIP_MESH_CREATION: "true"
+        # Kuma CNI, GKE settings (Dataplane V2 values). Source:
+        #   https://kuma.io/docs/3.0.x/production/dp-config/cni/   ("Google - GKE" section)
+        # GKE Autopilot + NET_ADMIN prerequisite:
+        #   https://kuma.io/docs/3.0.x/production/cp-deployment/kubernetes/   ("GKE Autopilot" section)
+        #   -> cluster created with --workload-policies=allow-net-admin
+        # CAVEAT: the docs do not explicitly document the CNI DaemonSet on Autopilot; it needs
+        # hostPath /home/kubernetes/bin + /etc/cni/net.d and a root container. Autopilot may
+        # reject it. UNVERIFIED. Fallback: cni.enabled=false (kuma-init with NET_ADMIN,
+        # permitted by allow-net-admin).
+        cni:
+          enabled: true
+          chained: true
+          netDir: /etc/cni/net.d
+          binDir: /home/kubernetes/bin
+          confName: 10-gke-ptp.conflist   # GKE Dataplane V2 (Autopilot uses DPv2)
+          namespace: kube-system
+          resources:
+            requests: {cpu: 100m, memory: 100Mi}
+            limits: {memory: 100Mi}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kuma-system
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kuma-config
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/miqui/gke-kuma-platform-poc.git
+    targetRevision: main
+    path: mesh/kuma/config
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kuma-system
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [SkipDryRunOnMissingResource=true]

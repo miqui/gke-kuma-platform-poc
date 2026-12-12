@@ -1,0 +1,102 @@
+# kube-prometheus-stack 96.2.1 (operator v0.95.2). Autopilot-compatible; NOT applied anywhere.
+# Chart: https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack
+# Autopilot restrictions: https://cloud.google.com/kubernetes-engine/docs/concepts/autopilot-security
+fullnameOverride: kps
+
+# Control plane is Google-managed on GKE: not scrapeable. Managed alternative: GKE control-plane
+# metrics in Cloud Monitoring / Managed Service for Prometheus (cloud.google.com/stackdriver/docs/managed-prometheus).
+kubeControllerManager: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeEtcd: {enabled: false}
+kubeProxy: {enabled: false}
+kubeApiServer: {enabled: false}
+# node-exporter needs hostNetwork/hostPID/hostPath -> rejected by Autopilot. Managed alternative:
+# GKE system metrics (node CPU/mem/disk) in Cloud Monitoring; cAdvisor via kubelet stays enabled below.
+nodeExporter: {enabled: false}
+prometheus-node-exporter: {enabled: false}
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+    kubeApiserverAvailability: false
+    kubeApiserverBurnrate: false
+    kubeApiserverHistogram: false
+    kubeApiserverSlos: false
+    nodeExporterAlerting: false
+    nodeExporterRecording: false
+    node: false
+kubelet: {enabled: true}
+coreDns: {enabled: true}
+
+kube-state-metrics:
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 256Mi}
+
+prometheusOperator:
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 256Mi}
+  admissionWebhooks:
+    patch:
+      resources:
+        requests: {cpu: 50m, memory: 64Mi}
+
+prometheus:
+  prometheusSpec:
+    replicas: 1
+    retention: 7d
+    resources:
+      requests: {cpu: 500m, memory: 2Gi}
+      limits: {memory: 2Gi}
+    # Select ServiceMonitors/PodMonitors/PrometheusRules from all namespaces (shop-*, observability)
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources: {requests: {storage: 50Gi}}
+
+alertmanager:
+  alertmanagerSpec:
+    resources:
+      requests: {cpu: 50m, memory: 64Mi}
+      limits: {memory: 128Mi}
+  # Receivers/routing (severity=page vs ticket) must come from a Secret kept out of the repo.
+
+grafana:
+  admin:
+    existingSecret: grafana-admin   # create out-of-band; keys admin-user / admin-password
+    userKey: admin-user
+    passwordKey: admin-password
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 512Mi}
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+    resources:
+      requests: {cpu: 20m, memory: 64Mi}
+  additionalDataSources:
+    - name: Loki
+      uid: loki
+      type: loki
+      access: proxy
+      url: http://loki.observability.svc:3100
+    - name: Tempo
+      uid: tempo
+      type: tempo
+      access: proxy
+      url: http://tempo.observability.svc:3200
+      jsonData:
+        tracesToLogsV2: {datasourceUid: loki}
+  # Dashboards reference datasource uid "prometheus"; confirm the chart's default datasource uid after first render.

@@ -1,0 +1,84 @@
+# Default deny + explicit allows. Policies live in the system namespace (kuma-system) with mesh label.
+# Service tags follow Kuma k8s naming: <svc>_<ns>_svc_<port>.
+# Docs: https://kuma.io/docs/3.0.x/policies/meshtrafficpermission/
+apiVersion: kuma.io/v1alpha1
+kind: MeshTrafficPermission
+metadata:
+  name: mesh-default-deny
+  namespace: kuma-system
+  labels: {kuma.io/mesh: default}
+spec:
+  targetRef: {kind: Mesh}
+  from:
+    - targetRef: {kind: Mesh}
+      default: {action: Deny}
+---
+apiVersion: kuma.io/v1alpha1
+kind: MeshTrafficPermission
+metadata:
+  name: allow-frontend-to-backend
+  namespace: kuma-system
+  labels: {kuma.io/mesh: default}
+spec:
+  targetRef:
+    kind: MeshSubset
+    tags: {kuma.io/service: backend_shop-backend_svc_8080}
+  from:
+    - targetRef:
+        kind: MeshSubset
+        tags: {kuma.io/service: frontend_shop-frontend_svc_8080}
+      default: {action: Allow}
+---
+apiVersion: kuma.io/v1alpha1
+kind: MeshTrafficPermission
+metadata:
+  name: allow-backend-to-redis
+  namespace: kuma-system
+  labels: {kuma.io/mesh: default}
+spec:
+  targetRef:
+    kind: MeshSubset
+    tags: {kuma.io/service: redis_shop-backend_svc_6379}
+  from:
+    - targetRef:
+        kind: MeshSubset
+        tags: {kuma.io/service: backend_shop-backend_svc_8080}
+      default: {action: Allow}
+---
+# Basic resilience. Docs: https://kuma.io/docs/3.0.x/policies/meshtimeout/ , .../meshretry/
+apiVersion: kuma.io/v1alpha1
+kind: MeshTimeout
+metadata:
+  name: mesh-default-timeouts
+  namespace: kuma-system
+  labels: {kuma.io/mesh: default}
+spec:
+  targetRef: {kind: Mesh}
+  to:
+    - targetRef: {kind: Mesh}
+      default:
+        idleTimeout: 60s
+        connectionTimeout: 5s
+        http:
+          requestTimeout: 15s
+---
+apiVersion: kuma.io/v1alpha1
+kind: MeshRetry
+metadata:
+  name: frontend-to-backend-retry
+  namespace: kuma-system
+  labels: {kuma.io/mesh: default}
+spec:
+  targetRef:
+    kind: MeshSubset
+    tags: {kuma.io/service: frontend_shop-frontend_svc_8080}
+  to:
+    - targetRef:
+        kind: MeshService
+        name: backend_shop-backend_svc_8080
+      default:
+        http:
+          numRetries: 3
+          perTryTimeout: 3s
+          backOff: {baseInterval: 200ms, maxInterval: 2s}
+          retryOn: ["5xx", "connection-failure", "reset"]

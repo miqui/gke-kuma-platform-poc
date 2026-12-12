@@ -1,0 +1,50 @@
+# Self-signed bootstrap -> root CA cert -> CA ClusterIssuer -> intermediate (Kuma mesh CA) in kuma-system.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: selfsigned-bootstrap
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: poc-root-ca
+  namespace: cert-manager      # ClusterIssuer CA secrets are read from cert-manager's namespace
+spec:
+  isCA: true
+  commonName: poc-root-ca
+  secretName: poc-root-ca
+  duration: 8760h              # 1y (POC)
+  renewBefore: 720h
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  issuerRef: {name: selfsigned-bootstrap, kind: ClusterIssuer, group: cert-manager.io}
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: poc-root-ca
+spec:
+  ca:
+    secretName: poc-root-ca
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kuma-system
+---
+# Intermediate CA that Kuma's `provided` backend uses to sign short-lived dataplane leaf certs.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kuma-mesh-ca
+  namespace: kuma-system
+spec:
+  isCA: true
+  commonName: kuma-mesh-intermediate-ca
+  secretName: kuma-mesh-ca-tls   # kubernetes.io/tls; converted to Kuma secrets by kuma-ca-sync
+  duration: 2160h                # 90d
+  renewBefore: 720h
+  privateKey: {algorithm: ECDSA, size: 256, rotationPolicy: Always}
+  usages: [cert sign, crl sign, digital signature]
+  issuerRef: {name: poc-root-ca, kind: ClusterIssuer, group: cert-manager.io}

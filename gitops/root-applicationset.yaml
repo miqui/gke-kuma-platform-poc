@@ -1,0 +1,62 @@
+# Root app-of-apps. Apply once after Terraform installs Argo CD:
+#   kubectl apply -f gitops/root-applicationset.yaml
+# Generates two parent Applications. Each recurses its directory but ONLY picks up
+# `*/application.yaml` (child Application manifests); kustomizations, values files,
+# plain workload manifests and mesh/broken-cases are never loaded as children.
+#
+# Ordering (sync waves):
+#   wave 0  parent "mesh"           children expected to carry their own waves:
+#             cert-manager (+config) = 0, kuma (+config) = 1, demo-app = 2
+#   wave 10 parent "observability"  children (all >= 10): kube-prometheus-stack 10,
+#             loki 11, tempo 11, otel-collector 12, pyrra 13, kuma-policies 14
+# Argo waits for the wave-0 parent to be Healthy before syncing wave 10, so
+# cert-manager -> kuma -> demo -> observability holds. Child Application manifests
+# MUST set argocd.argoproj.io/sync-wave accordingly.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform-root
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - name: mesh
+            path: mesh
+            wave: "0"
+          - name: observability
+            path: observability
+            wave: "10"
+  template:
+    metadata:
+      name: "{{ .name }}"
+      annotations:
+        argocd.argoproj.io/sync-wave: "{{ .wave }}"
+      labels:
+        app.kubernetes.io/part-of: platform-root
+    spec:
+      project: default
+      source:
+        # Matches var.gitops_repo_url in terraform/envs/poc.
+        repoURL: https://github.com/miqui/gke-kuma-platform-poc.git
+        targetRevision: main
+        path: "{{ .path }}"
+        directory:
+          recurse: true
+          include: "*/application.yaml"
+          exclude: "broken-cases/**"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: argocd
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
