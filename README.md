@@ -70,7 +70,7 @@ drawio (for the diagram), `gcloud`, `kubectl`, a GCP project with billing, and a
 - [ ] Replace the CronJob CA sync with a supported CA integration; plan CA rotation.
 - [ ] Pin Argo `targetRevision`s to tags/SHAs, use a dedicated AppProject instead of `default`.
 - [ ] Confirm real Envoy/Kuma metric labels before trusting SLO numbers; `deletion_protection = true`.
-- [ ] Mesh/GitOps repo moved to a real remote (this repo has no commits or remote yet); branch protection on `main`.
+- [x] Repo published at https://github.com/miqui/gke-kuma-platform-poc with branch protection on `main` (PR required; `lint`, `security`, `secrets` checks).
 
 ## Run manually
 
