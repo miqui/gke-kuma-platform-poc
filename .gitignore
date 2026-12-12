@@ -1,0 +1,19 @@
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfplan
+tfplan
+plan.json
+# Lock files: committed only under terraform/envs/poc
+.terraform.lock.hcl
+!terraform/envs/poc/.terraform.lock.hcl
+# Variable files (examples are committed)
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+# Python
+__pycache__/
+*.pyc
+.DS_Store
