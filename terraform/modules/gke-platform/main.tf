@@ -7,6 +7,29 @@ resource "google_compute_network" "vpc" {
   auto_create_subnetworks = false
 }
 
+# Explicit low-priority deny-all ingress with logging (defence in depth).
+# Deliberately minimal: GKE auto-creates its own higher-priority (1000) allow rules
+# (gke-<cluster>-* for control-plane/webhook, node/pod/service and LB health-check traffic),
+# which win over this priority-65534 deny. Egress is untouched (implied allow + Cloud NAT).
+resource "google_compute_firewall" "deny_all_ingress" {
+  project     = var.project_id
+  name        = "${var.cluster_name}-deny-all-ingress"
+  network     = google_compute_network.vpc.name
+  description = "Default-deny ingress; GKE-managed rules allow required cluster traffic."
+  direction   = "INGRESS"
+  priority    = 65534
+
+  source_ranges = ["0.0.0.0/0"]
+
+  deny {
+    protocol = "all"
+  }
+
+  log_config {
+    metadata = "INCLUDE_ALL_METADATA"
+  }
+}
+
 resource "google_compute_subnetwork" "nodes" {
   project                  = var.project_id
   name                     = "${var.cluster_name}-nodes"
