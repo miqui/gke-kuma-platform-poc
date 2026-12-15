@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://kumahq.github.io/charts
     chart: kuma
-    targetRevision: 3.0.1   # pinned
+    targetRevision: 2.14.7   # pinned
     helm:
       valuesObject:
         controlPlane:
@@ -29,16 +29,17 @@ spec:
             # We create the default Mesh ourselves (mesh/kuma/config/mesh.yaml)
             KUMA_DEFAULTS_SKIP_MESH_CREATION: "true"
         # Kuma CNI, GKE settings (Dataplane V2 values). Source:
-        #   https://kuma.io/docs/3.0.x/production/dp-config/cni/   ("Google - GKE" section)
+        #   https://kuma.io/docs/2.14.x/production/dp-config/cni/   ("Google - GKE" section)
         # GKE Autopilot + NET_ADMIN prerequisite:
-        #   https://kuma.io/docs/3.0.x/production/cp-deployment/kubernetes/   ("GKE Autopilot" section)
+        #   https://kuma.io/docs/2.14.x/production/cp-deployment/kubernetes/   ("GKE Autopilot" section)
         #   -> cluster created with --workload-policies=allow-net-admin
-        # CAVEAT: the docs do not explicitly document the CNI DaemonSet on Autopilot; it needs
-        # hostPath /home/kubernetes/bin + /etc/cni/net.d and a root container. Autopilot may
-        # reject it. UNVERIFIED. Fallback: cni.enabled=false (kuma-init with NET_ADMIN,
-        # permitted by allow-net-admin).
+        # Default: CNI disabled. Kuma's documented GKE Autopilot path is the kuma-init
+        # container with NET_ADMIN, enabled by the cluster's allow_net_admin workload policy
+        # (set in Terraform). The CNI DaemonSet needs hostPath writes to /home/kubernetes/bin
+        # and /etc/cni/net.d plus a root container, which Autopilot restricts; CNI is the
+        # untested alternative (flip enabled to true).
         cni:
-          enabled: true
+          enabled: false
           chained: true
           netDir: /etc/cni/net.d
           binDir: /home/kubernetes/bin
@@ -52,6 +53,9 @@ spec:
     namespace: kuma-system
   syncPolicy:
     automated: {prune: true, selfHeal: true}
+    retry:
+      limit: 10
+      backoff: {duration: 15s, factor: 2, maxDuration: 3m}
     syncOptions: [CreateNamespace=true, ServerSideApply=true]
 ---
 apiVersion: argoproj.io/v1alpha1
@@ -72,4 +76,7 @@ spec:
     namespace: kuma-system
   syncPolicy:
     automated: {prune: true, selfHeal: true}
+    retry:
+      limit: 10
+      backoff: {duration: 15s, factor: 2, maxDuration: 3m}
     syncOptions: [SkipDryRunOnMissingResource=true]

@@ -16,10 +16,8 @@ spec:
     metadata:
       labels: {app: redis}
     spec:
+      # runAs* live on the container, not the pod: pod-level runAsNonRoot would also apply to Kuma-injected kuma-init (root, iptables).
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 999
-        runAsGroup: 999
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: redis
@@ -27,6 +25,9 @@ spec:
           args: ["--save", "", "--appendonly", "no"]   # ephemeral cache, no persistence in POC
           ports: [{containerPort: 6379}]
           securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}

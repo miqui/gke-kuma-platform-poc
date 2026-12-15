@@ -1,5 +1,5 @@
 # MeshTrace: send traces via OpenTelemetry to the collector (which forwards to Tempo).
-# Docs (v2.9.x): https://kuma.io/docs/2.9.x/policies/meshtrace/  (backends: Zipkin | Datadog | OpenTelemetry)
+# Docs (v2.14.x): https://kuma.io/docs/2.14.x/policies/meshtrace/  (backends: Zipkin | Datadog | OpenTelemetry)
 # Services must have an explicit protocol (http/grpc) and propagate trace headers (b3/x-request-id).
 apiVersion: kuma.io/v1alpha1
 kind: MeshTrace

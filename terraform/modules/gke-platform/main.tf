@@ -30,6 +30,31 @@ resource "google_compute_firewall" "deny_all_ingress" {
   }
 }
 
+# Kuma's admission webhooks (Service 443 -> pod 5443, failurePolicy Fail, verified by helm
+# template of chart 2.14.7) are called by the GKE control plane. On private clusters GKE's
+# auto-created rules only let the control plane reach nodes/pods on 443 and 10250 (GKE docs
+# "Adding firewall rules for specific use cases"), so without this rule pod creation in the
+# shop-* namespaces fails.
+resource "google_compute_firewall" "allow_master_to_kuma_webhook" {
+  project     = var.project_id
+  name        = "${var.cluster_name}-allow-master-kuma-webhook"
+  network     = google_compute_network.vpc.name
+  description = "Allow GKE control plane to reach Kuma admission webhooks (tcp/5443)."
+  direction   = "INGRESS"
+  priority    = 1000
+
+  source_ranges = [var.master_ipv4_cidr_block]
+
+  allow {
+    protocol = "tcp"
+    ports    = ["5443"]
+  }
+
+  log_config {
+    metadata = "INCLUDE_ALL_METADATA"
+  }
+}
+
 resource "google_compute_subnetwork" "nodes" {
   project                  = var.project_id
   name                     = "${var.cluster_name}-nodes"

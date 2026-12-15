@@ -5,13 +5,17 @@
 # plain workload manifests and mesh/broken-cases are never loaded as children.
 #
 # Ordering (sync waves):
-#   wave 0  parent "mesh"           children expected to carry their own waves:
-#             cert-manager (+config) = 0, kuma (+config) = 1, demo-app = 2
-#   wave 10 parent "observability"  children (all >= 10): kube-prometheus-stack 10,
-#             loki 11, tempo 11, otel-collector 12, pyrra 13, kuma-policies 14
-# Argo waits for the wave-0 parent to be Healthy before syncing wave 10, so
-# cert-manager -> kuma -> demo -> observability holds. Child Application manifests
-# MUST set argocd.argoproj.io/sync-wave accordingly.
+#   Waves order the CHILDREN within each parent, and are gated on child health via the
+#   Argo CD Application health customization in terraform/envs/poc/main.tf:
+#     parent "mesh": cert-manager (+config) = 0, kuma (+config) = 1, demo-app = 2
+#     parent "observability": kube-prometheus-stack 10, loki 11, tempo 11,
+#       otel-collector 12, pyrra 13, kuma-policies 14
+#   The wave annotation on the two parents does NOT make "observability" wait for "mesh":
+#   an ApplicationSet creates and syncs its generated Applications independently, so the
+#   observability parent runs concurrently with mesh. Its dependency on Kuma
+#   (obs-kuma-policies needs the Kuma CRDs and the `default` Mesh) is covered by the
+#   retry blocks on the child Applications. Child manifests MUST set
+#   argocd.argoproj.io/sync-wave accordingly.
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:

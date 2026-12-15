@@ -71,6 +71,7 @@ spec:
   selector: {app.kubernetes.io/name: pyrra, app.kubernetes.io/component: kubernetes}
   ports:
     - {name: http, port: 9099, targetPort: 9099}
+    - {name: api, port: 9444, targetPort: 9444}
 ---
 apiVersion: apps/v1
 kind: Deployment

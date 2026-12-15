@@ -39,7 +39,7 @@ spec:
   indicator:
     latency:
       success:
-        metric: envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500"}
+        metric: envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500.0"}
       total:
         metric: envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}
 ---
@@ -79,6 +79,6 @@ spec:
   indicator:
     latency:
       success:
-        metric: envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500"}
+        metric: envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500.0"}
       total:
         metric: envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}

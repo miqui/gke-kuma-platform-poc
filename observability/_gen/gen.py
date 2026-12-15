@@ -12,8 +12,9 @@ def sel(ns): return f'namespace="{ns}",envoy_cluster_name=~"localhost_.*"'
 def err_expr(ns, w):
     return (f'sum(rate(envoy_cluster_upstream_rq_xx{{{sel(ns)},envoy_response_code_class="5"}}[{w}]))'
             f' / sum(rate(envoy_cluster_upstream_rq_xx{{{sel(ns)}}}[{w}]))')
+# Prometheus 3 normalizes classic-histogram `le` labels to float form, so an integer-form bucket bound matches nothing.
 def lat_expr(ns, w):
-    return (f'1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{{{sel(ns)},le="500"}}[{w}]))'
+    return (f'1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{{{sel(ns)},le="500.0"}}[{w}]))'
             f' / sum(rate(envoy_cluster_upstream_rq_time_count{{{sel(ns)}}}[{w}])))')
 WINDOWS = ["5m", "30m", "1h", "2h", "6h", "1d", "3d"]
 # (long, short, burn factor, severity)  -- Google SRE Workbook ch.5 multiwindow multi-burn-rate

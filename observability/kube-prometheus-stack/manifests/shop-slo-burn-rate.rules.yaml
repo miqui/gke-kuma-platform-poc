@@ -57,43 +57,43 @@ spec:
           service: shop-frontend
           sli: availability
       - record: shop:slo_error_ratio:rate5m
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500"}[5m])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[5m])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500.0"}[5m])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[5m])))
         labels:
           slo: shop-frontend-latency
           service: shop-frontend
           sli: latency
       - record: shop:slo_error_ratio:rate30m
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500"}[30m])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[30m])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500.0"}[30m])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[30m])))
         labels:
           slo: shop-frontend-latency
           service: shop-frontend
           sli: latency
       - record: shop:slo_error_ratio:rate1h
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500"}[1h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[1h])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500.0"}[1h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[1h])))
         labels:
           slo: shop-frontend-latency
           service: shop-frontend
           sli: latency
       - record: shop:slo_error_ratio:rate2h
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500"}[2h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[2h])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500.0"}[2h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[2h])))
         labels:
           slo: shop-frontend-latency
           service: shop-frontend
           sli: latency
       - record: shop:slo_error_ratio:rate6h
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500"}[6h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[6h])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500.0"}[6h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[6h])))
         labels:
           slo: shop-frontend-latency
           service: shop-frontend
           sli: latency
       - record: shop:slo_error_ratio:rate1d
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500"}[1d])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[1d])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500.0"}[1d])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[1d])))
         labels:
           slo: shop-frontend-latency
           service: shop-frontend
           sli: latency
       - record: shop:slo_error_ratio:rate3d
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500"}[3d])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[3d])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*",le="500.0"}[3d])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-frontend",envoy_cluster_name=~"localhost_.*"}[3d])))
         labels:
           slo: shop-frontend-latency
           service: shop-frontend
@@ -141,43 +141,43 @@ spec:
           service: shop-backend
           sli: availability
       - record: shop:slo_error_ratio:rate5m
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500"}[5m])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[5m])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500.0"}[5m])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[5m])))
         labels:
           slo: shop-backend-latency
           service: shop-backend
           sli: latency
       - record: shop:slo_error_ratio:rate30m
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500"}[30m])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[30m])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500.0"}[30m])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[30m])))
         labels:
           slo: shop-backend-latency
           service: shop-backend
           sli: latency
       - record: shop:slo_error_ratio:rate1h
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500"}[1h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[1h])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500.0"}[1h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[1h])))
         labels:
           slo: shop-backend-latency
           service: shop-backend
           sli: latency
       - record: shop:slo_error_ratio:rate2h
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500"}[2h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[2h])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500.0"}[2h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[2h])))
         labels:
           slo: shop-backend-latency
           service: shop-backend
           sli: latency
       - record: shop:slo_error_ratio:rate6h
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500"}[6h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[6h])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500.0"}[6h])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[6h])))
         labels:
           slo: shop-backend-latency
           service: shop-backend
           sli: latency
       - record: shop:slo_error_ratio:rate1d
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500"}[1d])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[1d])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500.0"}[1d])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[1d])))
         labels:
           slo: shop-backend-latency
           service: shop-backend
           sli: latency
       - record: shop:slo_error_ratio:rate3d
-        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500"}[3d])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[3d])))
+        expr: 1 - (sum(rate(envoy_cluster_upstream_rq_time_bucket{namespace="shop-backend",envoy_cluster_name=~"localhost_.*",le="500.0"}[3d])) / sum(rate(envoy_cluster_upstream_rq_time_count{namespace="shop-backend",envoy_cluster_name=~"localhost_.*"}[3d])))
         labels:
           slo: shop-backend-latency
           service: shop-backend

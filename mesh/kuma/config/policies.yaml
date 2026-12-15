@@ -1,11 +1,12 @@
 # Default deny + explicit allows. Policies live in the system namespace (kuma-system) with mesh label.
 # Service tags follow Kuma k8s naming: <svc>_<ns>_svc_<port>.
-# Docs: https://kuma.io/docs/3.0.x/policies/meshtrafficpermission/
+# Docs: https://kuma.io/docs/2.14.x/policies/meshtrafficpermission/
 apiVersion: kuma.io/v1alpha1
 kind: MeshTrafficPermission
 metadata:
   name: mesh-default-deny
   namespace: kuma-system
+  annotations: {argocd.argoproj.io/sync-wave: "3"}
   labels: {kuma.io/mesh: default}
 spec:
   targetRef: {kind: Mesh}
@@ -18,6 +19,7 @@ kind: MeshTrafficPermission
 metadata:
   name: allow-frontend-to-backend
   namespace: kuma-system
+  annotations: {argocd.argoproj.io/sync-wave: "3"}
   labels: {kuma.io/mesh: default}
 spec:
   targetRef:
@@ -34,6 +36,7 @@ kind: MeshTrafficPermission
 metadata:
   name: allow-backend-to-redis
   namespace: kuma-system
+  annotations: {argocd.argoproj.io/sync-wave: "3"}
   labels: {kuma.io/mesh: default}
 spec:
   targetRef:
@@ -45,12 +48,13 @@ spec:
         tags: {kuma.io/service: backend_shop-backend_svc_8080}
       default: {action: Allow}
 ---
-# Basic resilience. Docs: https://kuma.io/docs/3.0.x/policies/meshtimeout/ , .../meshretry/
+# Basic resilience. Docs: https://kuma.io/docs/2.14.x/policies/meshtimeout/ , .../meshretry/
 apiVersion: kuma.io/v1alpha1
 kind: MeshTimeout
 metadata:
   name: mesh-default-timeouts
   namespace: kuma-system
+  annotations: {argocd.argoproj.io/sync-wave: "3"}
   labels: {kuma.io/mesh: default}
 spec:
   targetRef: {kind: Mesh}
@@ -67,6 +71,7 @@ kind: MeshRetry
 metadata:
   name: frontend-to-backend-retry
   namespace: kuma-system
+  annotations: {argocd.argoproj.io/sync-wave: "3"}
   labels: {kuma.io/mesh: default}
 spec:
   targetRef:
@@ -81,4 +86,4 @@ spec:
           numRetries: 3
           perTryTimeout: 3s
           backOff: {baseInterval: 200ms, maxInterval: 2s}
-          retryOn: ["5xx", "connection-failure", "reset"]
+          retryOn: ["5xx", "ConnectFailure", "Reset"]

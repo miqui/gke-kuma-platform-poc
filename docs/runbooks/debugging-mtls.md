@@ -6,7 +6,7 @@
 
 Mesh `default`, backend `cert-manager-ca` (type `provided`, mode STRICT, dp cert expiry 1h).
 Service tags: `frontend_shop-frontend_svc_8080`, `backend_shop-backend_svc_8080`, `redis_shop-backend_svc_6379`.
-Docs: https://kuma.io/docs/3.0.x/policies/mutual-tls/ · https://kuma.io/docs/3.0.x/policies/meshtrafficpermission/ · https://kuma.io/docs/3.0.x/production/dp-config/cni/
+Docs: https://kuma.io/docs/2.14.x/policies/mutual-tls/ · https://kuma.io/docs/2.14.x/policies/meshtrafficpermission/ · https://kuma.io/docs/2.14.x/production/dp-config/cni/
 
 ## 0. Triage order
 1. Is the pod in the mesh? (sidecar present, DP online)
@@ -22,7 +22,7 @@ kubectl -n kube-system get ds | grep -i kuma-cni
 kubectl -n kube-system logs ds/kuma-cni --tail=50
 kubectl -n kuma-system logs deploy/kuma-control-plane --tail=100 | grep -iE 'inject|webhook|error'
 ```
-Autopilot: pod stuck/rejected with NET_ADMIN or hostPath errors => cluster missing `--workload-policies=allow-net-admin`, or the CNI DaemonSet is not admitted (see caveat in `mesh/kuma/application.yaml`; fallback is `cni.enabled=false`).
+Autopilot: pod stuck/rejected with NET_ADMIN or hostPath errors => cluster missing `--workload-policies=allow-net-admin`, or the CNI DaemonSet is not admitted (see caveat in `mesh/kuma/application.yaml`; CNI is off by default (`cni.enabled=false`, kuma-init + NET_ADMIN); `true` is the alternative).
 
 ## 2. Control plane + CA
 ```bash

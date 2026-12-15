@@ -1,7 +1,9 @@
 # cert-manager emits kubernetes.io/tls; Kuma's `provided` CA reads secrets of type
 # system.kuma.io/secret (key `value`) labelled kuma.io/mesh. cert-manager cannot set that type,
 # so this CronJob re-publishes cert-manager's output (and picks up renewals). This is POC glue,
-# not an official Kuma/cert-manager integration. Image/tag not pulled or tested.
+# not an official Kuma/cert-manager integration. Verified on kind (2026-12-15), not on GKE.
+# The bootstrap Job below (Argo Sync hook) creates the secrets before the Mesh syncs; the CronJob
+# keeps them fresh.
 apiVersion: v1
 kind: ServiceAccount
 metadata: {name: kuma-ca-sync, namespace: kuma-system}
@@ -20,6 +22,21 @@ metadata: {name: kuma-ca-sync, namespace: kuma-system}
 roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: kuma-ca-sync}
 subjects:
   - {kind: ServiceAccount, name: kuma-ca-sync, namespace: kuma-system}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: kuma-ca-sync-script, namespace: kuma-system}
+data:
+  sync.sh: |
+    S=kuma-mesh-ca-tls
+    for pair in "tls.crt:kuma-mesh-ca-cert" "tls.key:kuma-mesh-ca-key"; do
+      k=${pair%%:*}; n=${pair##*:}
+      kubectl -n kuma-system get secret "$S" -o go-template="{{index .data \"$k\"}}" | base64 -d > /tmp/v
+      kubectl -n kuma-system create secret generic "$n" --type=system.kuma.io/secret \
+        --from-file=value=/tmp/v --dry-run=client -o yaml \
+        | kubectl label --local -f - kuma.io/mesh=default -o yaml \
+        | kubectl apply -f -
+    done
 ---
 apiVersion: batch/v1
 kind: CronJob
@@ -45,21 +62,55 @@ spec:
           containers:
             - name: sync
               image: alpine/k8s:1.31.2
-              command: ["/bin/sh", "-ec"]
-              args:
-                - |
-                  S=kuma-mesh-ca-tls
-                  for pair in "tls.crt:kuma-mesh-ca-cert" "tls.key:kuma-mesh-ca-key"; do
-                    k=${pair%%:*}; n=${pair##*:}
-                    kubectl -n kuma-system get secret "$S" -o go-template="{{index .data \"$k\"}}" | base64 -d > /tmp/v
-                    kubectl -n kuma-system create secret generic "$n" --type=system.kuma.io/secret \
-                      --from-file=value=/tmp/v --dry-run=client -o yaml \
-                      | kubectl label --local -f - kuma.io/mesh=default -o yaml \
-                      | kubectl apply -f -
-                  done
+              command: ["/bin/sh", "-e", "/scripts/sync.sh"]
+              volumeMounts:
+                - {name: script, mountPath: /scripts, readOnly: true}
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities: {drop: [ALL]}
               resources:
                 requests: {cpu: 50m, memory: 64Mi}
                 limits: {memory: 128Mi}
+          volumes:
+            - name: script
+              configMap: {name: kuma-ca-sync-script, defaultMode: 0555}
+---
+# Bootstrap: runs once per sync (before the Mesh, wave 2). cert-manager may not have issued
+# kuma-mesh-ca-tls yet, so it retries.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kuma-ca-sync-bootstrap
+  namespace: kuma-system
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      annotations:
+        kuma.io/sidecar-injection: disabled
+    spec:
+      serviceAccountName: kuma-ca-sync
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: sync
+          image: alpine/k8s:1.31.2
+          command: ["/bin/sh", "-e", "/scripts/sync.sh"]
+          volumeMounts:
+            - {name: script, mountPath: /scripts, readOnly: true}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+      volumes:
+        - name: script
+          configMap: {name: kuma-ca-sync-script, defaultMode: 0555}

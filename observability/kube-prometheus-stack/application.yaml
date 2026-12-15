@@ -28,6 +28,9 @@ spec:
       path: observability/kube-prometheus-stack/manifests   # dashboards, PodMonitor, SLO burn rules
   syncPolicy:
     automated: {prune: true, selfHeal: true}
+    retry:
+      limit: 10
+      backoff: {duration: 15s, factor: 2, maxDuration: 3m}
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true   # required: CRDs of the chart exceed client-side annotation size

@@ -1,5 +1,5 @@
 # MeshMetric: Prometheus scrape of every sidecar on port 5670.
-# Docs (v2.9.x): https://kuma.io/docs/2.9.x/policies/meshmetric/
+# Docs (v2.14.x): https://kuma.io/docs/2.14.x/policies/meshmetric/
 # Do NOT combine with legacy Mesh.metrics / TrafficMetrics. The Basic profile covers golden-signal metrics;
 # explicit includes make sure the series used by dashboards/SLOs are present.
 apiVersion: kuma.io/v1alpha1

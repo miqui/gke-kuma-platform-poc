@@ -4,6 +4,18 @@ region              = "us-central1"
 cluster_name        = "gke-kuma-poc"
 deletion_protection = false # POC: allow teardown
 
+# First test from a laptop: the repo has no bastion/IAP, and the Helm provider installs
+# Argo CD from wherever terraform runs, so it must reach the control plane. Use a public
+# endpoint restricted to your own public IP as a /32 (placeholder below). NOTE:
+# policy/gke.rego would deny a public endpoint on a real plan; this is an accepted
+# POC-test exception. The private-endpoint alternative needs a bastion/IAP.
+enable_private_endpoint = false
 master_authorized_networks = [
-  { cidr_block = "203.0.113.0/24", display_name = "example-admin-range" },
+  { cidr_block = "198.51.100.7/32", display_name = "my-laptop-public-ip" },
 ]
+
+# Default (private endpoint; reachable only from inside the VPC / via bastion or IAP):
+# enable_private_endpoint = true
+# master_authorized_networks = [
+#   { cidr_block = "203.0.113.0/24", display_name = "example-admin-range" },
+# ]

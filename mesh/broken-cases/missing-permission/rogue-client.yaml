@@ -17,15 +17,16 @@ spec:
     metadata:
       labels: {app: rogue}
     spec:
+      # runAs* live on the container, not the pod: pod-level runAsNonRoot would also apply to Kuma-injected kuma-init (root, iptables).
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: curl
           image: curlimages/curl:8.11.1
           command: ["sleep", "86400"]
           securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
             allowPrivilegeEscalation: false
             capabilities: {drop: [ALL]}
           resources:

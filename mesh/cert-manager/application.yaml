@@ -37,6 +37,9 @@ spec:
     namespace: cert-manager
   syncPolicy:
     automated: {prune: true, selfHeal: true}
+    retry:
+      limit: 10
+      backoff: {duration: 15s, factor: 2, maxDuration: 3m}
     syncOptions: [CreateNamespace=true, ServerSideApply=true]
 ---
 # Issuer chain lives in a second Application so CRDs exist before the CRs sync.
@@ -58,4 +61,7 @@ spec:
     namespace: cert-manager
   syncPolicy:
     automated: {prune: true, selfHeal: true}
+    retry:
+      limit: 10
+      backoff: {duration: 15s, factor: 2, maxDuration: 3m}
     syncOptions: [SkipDryRunOnMissingResource=true]

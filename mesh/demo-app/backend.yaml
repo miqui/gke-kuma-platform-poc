@@ -40,9 +40,8 @@ spec:
     metadata:
       labels: {app: backend}
     spec:
+      # runAs* live on the container, not the pod: pod-level runAsNonRoot would also apply to Kuma-injected kuma-init (root, iptables).
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 10001
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: app
@@ -50,6 +49,8 @@ spec:
           command: ["python", "-u", "/app/app.py"]
           ports: [{containerPort: 8080}]
           securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}

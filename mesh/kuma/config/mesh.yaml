@@ -1,10 +1,13 @@
-# Docs: https://kuma.io/docs/3.0.x/policies/mutual-tls/  (provided CA, dpCert rotation)
-# The CA secrets must exist before the Mesh is useful. First time, trigger the sync manually:
+# Docs: https://kuma.io/docs/2.14.x/policies/mutual-tls/  (provided CA, dpCert rotation)
+# Kuma rejects this Mesh until the CA secrets exist, and rejects every policy until the Mesh exists.
+# Ordering in Argo (unverified on Argo): Job kuma-ca-sync-bootstrap (ca-sync.yaml, Sync hook,
+# wave 1) -> Mesh (wave 2) -> policies (wave 3). Manual fallback:
 #   kubectl -n kuma-system create job --from=cronjob/kuma-ca-sync ca-sync-now
 apiVersion: kuma.io/v1alpha1
 kind: Mesh
 metadata:
   name: default
+  annotations: {argocd.argoproj.io/sync-wave: "2"}
 spec:
   mtls:
     enabledBackend: cert-manager-ca

@@ -7,6 +7,8 @@ data:
       listen 8080;
       location / { return 200 "frontend ok\n"; }
       location /api/ {
+        # nginx proxies with HTTP/1.0 by default; the Envoy sidecar rejects it (426 Upgrade Required).
+        proxy_http_version 1.1;
         proxy_pass http://backend.shop-backend.svc.cluster.local:8080/;
         proxy_connect_timeout 5s;
       }
@@ -30,15 +32,16 @@ spec:
     metadata:
       labels: {app: frontend}
     spec:
+      # runAs* live on the container, not the pod: pod-level runAsNonRoot would also apply to Kuma-injected kuma-init (root, iptables).
       securityContext:
-        runAsNonRoot: true
-        runAsUser: 101
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: nginx
           image: nginxinc/nginx-unprivileged:1.27-alpine
           ports: [{containerPort: 8080}]
           securityContext:
+            runAsNonRoot: true
+            runAsUser: 101
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
