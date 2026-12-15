@@ -1,0 +1,30 @@
+# MeshAccessLog: Envoy access logs -> OTel collector (OTLP) -> Loki.
+# Docs (v2.14.x): https://kuma.io/docs/2.14.x/policies/meshaccesslog/  (backends: Tcp | File | OpenTelemetry)
+# Placed in the `default` Mesh for all traffic: policy is under `spec.to` (targetRef Mesh); `from` is not used. MeshAccessLog has no `spec.default`.
+# Attribute values use Envoy command operators + Kuma operators (%KUMA_*%).
+apiVersion: kuma.io/v1alpha1
+kind: MeshAccessLog
+metadata:
+  name: accesslog-default
+  namespace: kuma-system
+  labels:
+    kuma.io/mesh: default
+spec:
+  targetRef:
+    kind: Mesh
+  to:
+    - targetRef:
+        kind: Mesh
+      default:
+        backends:
+          - type: OpenTelemetry
+            openTelemetry:
+              endpoint: otel-collector.observability.svc:4317
+              body: '%START_TIME% "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)%" %RESPONSE_CODE% %DURATION%ms'
+              attributes:
+                - {key: kuma.mesh, value: "%KUMA_MESH%"}
+                - {key: kuma.source.service, value: "%KUMA_SOURCE_SERVICE%"}
+                - {key: kuma.destination.service, value: "%KUMA_DESTINATION_SERVICE%"}
+                - {key: kuma.direction, value: "%KUMA_TRAFFIC_DIRECTION%"}
+                - {key: http.response.status_code, value: "%RESPONSE_CODE%"}
+                - {key: trace_id, value: "%REQ(X-B3-TRACEID)%"}

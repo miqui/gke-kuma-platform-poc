@@ -1,0 +1,17 @@
+# kuma.io/sidecar-injection: enabled -> Kuma injects kuma-sidecar into pods in these namespaces.
+# With Kuma CNI, also triggers NetworkAttachment/CNI redirect (see mesh/kuma/application.yaml).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop-frontend
+  labels:
+    kuma.io/sidecar-injection: enabled
+    pod-security.kubernetes.io/warn: baseline
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop-backend
+  labels:
+    kuma.io/sidecar-injection: enabled
+    pod-security.kubernetes.io/warn: baseline

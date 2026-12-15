@@ -1,0 +1,26 @@
+# Argo CD Application for Kuma observability policies. NOT applied.
+# Kuma policies on Kubernetes live in the system namespace (kuma-system) and target mesh "default" (assumed;
+# adjust label kuma.io/mesh if the mesh agent names it differently).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: obs-kuma-policies
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "14"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kuma-system
+  source:
+    repoURL: https://github.com/miqui/gke-kuma-platform-poc.git
+    targetRevision: main
+    path: observability/kuma-policies
+    directory:
+      exclude: '{application.yaml,README.md}'
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    retry:
+      limit: 10
+      backoff: {duration: 15s, factor: 2, maxDuration: 3m}

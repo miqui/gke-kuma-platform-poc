@@ -1,0 +1,31 @@
+# Scrapes Kuma sidecar metrics (MeshMetric Prometheus backend: pod-IP:5670, /metrics) in the demo namespaces.
+# kuma-sidecar is a native sidecar (initContainer, restartPolicy: Always) and declares no ports
+# (checked on kind), so no portNumber/port match is possible; relabelings keep only the
+# kuma-sidecar container's target and point __address__ at <pod-ip>:5670.
+# Not yet run under prometheus-operator (kind run had none): the relabeling is unverified; only
+# curl <pod-ip>:5670/metrics was verified.
+# MeshMetric docs: https://kuma.io/docs/2.14.x/policies/meshmetric/
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: kuma-sidecars
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames: [shop-frontend, shop-backend]
+  selector:
+    matchExpressions:
+      - {key: app, operator: Exists}   # adjust to the demo pods' actual labels
+  podMetricsEndpoints:
+    - path: /metrics
+      interval: 30s
+      relabelings:
+        - sourceLabels: [__meta_kubernetes_pod_container_name]
+          regex: kuma-sidecar
+          action: keep
+        - sourceLabels: [__meta_kubernetes_pod_ip]
+          regex: (.+)
+          targetLabel: __address__
+          replacement: ${1}:5670

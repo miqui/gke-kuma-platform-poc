@@ -1,0 +1,78 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+      - uses: terraform-linters/setup-tflint@v4
+      - uses: azure/setup-helm@v4
+      - name: terraform fmt
+        run: terraform fmt -check -recursive terraform
+      - name: terraform validate
+        run: |
+          for d in terraform/modules/gke-platform terraform/envs/poc; do
+            terraform -chdir="$d" init -backend=false -input=false
+            terraform -chdir="$d" validate
+          done
+      - name: tflint
+        run: |
+          tflint --init
+          tflint --recursive
+      - name: helm lint
+        run: |
+          # Lint every local chart (dirs containing Chart.yaml); no-op if none.
+          find . -name Chart.yaml -not -path './.git/*' -print0 | while IFS= read -r -d '' f; do
+            helm lint "$(dirname "$f")"
+          done
+      - name: kubeconform
+        run: |
+          curl -sSfL https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz | tar xz kubeconform
+          ./kubeconform -strict -ignore-missing-schemas -summary -ignore-filename-pattern '(^|/)values\.yaml$' \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            gitops mesh observability
+  security:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: checkov
+        run: |
+          pip install checkov==3.2.*
+          checkov -d terraform --framework terraform
+      - name: conftest (offline fixture plans, no cloud credentials)
+        run: |
+          curl -sSfL https://github.com/open-policy-agent/conftest/releases/download/v0.56.0/conftest_0.56.0_Linux_x86_64.tar.gz | tar xz conftest
+          # Fixture plans are static JSON (shape of `terraform show -json`), so no GCP credentials are needed.
+          ./conftest test policy/testdata/plan-pass.json -p policy
+          # The fail fixture MUST be rejected; success here means the policy is broken.
+          if ./conftest test policy/testdata/plan-fail.json -p policy; then
+            echo "policy accepted plan-fail.json; expected denials" >&2
+            exit 1
+          fi
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: betterleaks
+        run: |
+          # v1.10.1 is the latest stable release; asset name verified against the releases API.
+          curl -sSfL https://github.com/betterleaks/betterleaks/releases/download/v1.10.1/betterleaks_1.10.1_linux_x64.tar.gz | tar xz betterleaks
+          ./betterleaks dir .

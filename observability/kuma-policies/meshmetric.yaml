@@ -1,0 +1,30 @@
+# MeshMetric: Prometheus scrape of every sidecar on port 5670.
+# Docs (v2.14.x): https://kuma.io/docs/2.14.x/policies/meshmetric/
+# Do NOT combine with legacy Mesh.metrics / TrafficMetrics. The Basic profile covers golden-signal metrics;
+# explicit includes make sure the series used by dashboards/SLOs are present.
+apiVersion: kuma.io/v1alpha1
+kind: MeshMetric
+metadata:
+  name: prometheus-default
+  namespace: kuma-system
+  labels:
+    kuma.io/mesh: default
+spec:
+  targetRef:
+    kind: Mesh
+  default:
+    sidecar:
+      includeUnused: false
+      profiles:
+        appendProfiles:
+          - name: Basic
+        include:
+          - {type: Prefix, match: envoy_cluster_upstream_rq_xx}
+          - {type: Prefix, match: envoy_cluster_upstream_rq_time}
+          - {type: Prefix, match: envoy_cluster_upstream_rq_active}
+          - {type: Prefix, match: envoy_cluster_upstream_rq_total}
+    backends:
+      - type: Prometheus
+        prometheus:
+          port: 5670
+          path: /metrics

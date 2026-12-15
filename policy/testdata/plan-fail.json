@@ -1,0 +1,46 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.12.2",
+  "planned_values": {
+    "root_module": {
+      "child_modules": [
+        {
+          "address": "module.gke",
+          "resources": [
+            {
+              "address": "module.gke.google_container_cluster.this",
+              "mode": "managed",
+              "type": "google_container_cluster",
+              "name": "this",
+              "provider_name": "registry.terraform.io/hashicorp/google",
+              "values": {
+                "name": "poc",
+                "enable_autopilot": true,
+                "private_cluster_config": [
+                  {
+                    "enable_private_nodes": false,
+                    "enable_private_endpoint": false
+                  }
+                ],
+                "master_authorized_networks_config": [
+                  {
+                    "cidr_blocks": [
+                      {
+                        "cidr_block": "0.0.0.0/0",
+                        "display_name": "world"
+                      }
+                    ]
+                  }
+                ],
+                "workload_identity_config": [],
+                "resource_labels": {
+                  "env": "poc"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,31 @@
+# Argo CD Application. NOT applied to any cluster.
+# Pyrra publishes no Helm chart that I verified; this uses (1) the upstream CRD at pinned tag v0.10.2
+# and (2) hand-written Autopilot-friendly Deployments/RBAC + SLO CRs from this repo.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: obs-pyrra
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "13"
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: observability
+  sources:
+    - repoURL: https://github.com/pyrra-dev/pyrra.git
+      targetRevision: v0.10.2
+      path: examples/kubernetes/manifests/setup   # CRD only (path verified via GitHub tree API)
+    - repoURL: https://github.com/miqui/gke-kuma-platform-poc.git
+      targetRevision: main
+      path: observability/pyrra
+      directory:
+        recurse: true
+        exclude: '{application.yaml,README.md}'
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    retry:
+      limit: 10
+      backoff: {duration: 15s, factor: 2, maxDuration: 3m}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]

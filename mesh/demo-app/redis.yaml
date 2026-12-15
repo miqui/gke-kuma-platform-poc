@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: Service
+metadata: {name: redis, namespace: shop-backend}
+spec:
+  selector: {app: redis}
+  ports:
+    - {name: tcp, port: 6379, targetPort: 6379, appProtocol: tcp}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: redis, namespace: shop-backend}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: redis}}
+  template:
+    metadata:
+      labels: {app: redis}
+    spec:
+      # runAs* live on the container, not the pod: pod-level runAsNonRoot would also apply to Kuma-injected kuma-init (root, iptables).
+      securityContext:
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: redis
+          image: redis:7.4-alpine
+          args: ["--save", "", "--appendonly", "no"]   # ephemeral cache, no persistence in POC
+          ports: [{containerPort: 6379}]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+      volumes:
+        - {name: data, emptyDir: {}}
