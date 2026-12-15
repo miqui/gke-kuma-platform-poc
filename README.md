@@ -121,24 +121,33 @@ Run against Kuma 2.14.7 on a local kind cluster, **not GKE**: no Autopilot, no A
 
 ```bash
 kind create cluster --name kuma-validate                 # kind v0.32.0, docker 29.7.2
-helm install kuma kuma/kuma --version 2.14.7 -n kuma-system --create-namespace \
+helm pull kuma --repo https://kumahq.github.io/charts --version 2.14.7 --untar
+helm install kuma ./kuma -n kuma-system --create-namespace \
   --set controlPlane.envVars.KUMA_DEFAULTS_SKIP_MESH_CREATION=true --wait
-helm install cert-manager jetstack/cert-manager --version v1.21.3 -n cert-manager --create-namespace --set crds.enabled=true --wait
+helm install cert-manager cert-manager --repo https://charts.jetstack.io --version v1.21.3 \
+  -n cert-manager --create-namespace --set crds.enabled=true --wait
 kubectl apply --dry-run=server -f mesh/kuma/config/mesh.yaml        # before CA secrets exist
 # -> The Mesh "default" is invalid: spec.mtls.backends[0].conf.cert: could not load data: resource not found (why the bootstrap hook exists)
 kubectl apply -f mesh/cert-manager/config/issuers.yaml              # Certificates poc-root-ca, kuma-mesh-ca: READY True
 kubectl apply -f mesh/kuma/config/ca-sync.yaml && kubectl -n kuma-system create job --from=cronjob/kuma-ca-sync ca-sync-now
 # -> job complete; secrets kuma-mesh-ca-cert / kuma-mesh-ca-key created, type system.kuma.io/secret
 kubectl apply -f mesh/kuma/config/mesh.yaml                         # -> mesh.kuma.io/default created
-kubectl apply -f mesh/kuma/config/policies.yaml                     # -> 5 created; warnings: `from` and MeshSubset deprecated, removed in 3.0
-kubectl apply --dry-run=server -f observability/kuma-policies/      # -> 3 created (server dry run); warning: openTelemetry.endpoint deprecated
-kubectl apply -f observability/kuma-policies/meshmetric.yaml
-kubectl apply -k mesh/demo-app                                      # -> all pods 2/2 Running
-kubectl -n shop-frontend exec deploy/frontend -c nginx -- wget -qO- http://127.0.0.1:8080/api/   # -> backend ok hits=2
-kubectl apply -f mesh/broken-cases/missing-permission/rogue-client.yaml
+kubectl apply --dry-run=server -f mesh/kuma/config/policies.yaml    # -> 5 created (server dry run); warnings: `from` and MeshSubset deprecated, removed in 3.0
+for f in observability/kuma-policies/mesh*.yaml; do kubectl apply --dry-run=server -f $f; done
+# -> MeshAccessLog, MeshMetric, MeshTrace created (server dry run); warning: openTelemetry.endpoint deprecated
+kubectl apply -f mesh/kuma/config/policies.yaml                     # -> 5 created
+kubectl apply -k mesh/demo-app
+# -> every pod stuck in Init:CreateContainerConfigError: "container's runAsUser breaks non-root policy ... container: kuma-init"
+#    (fixed: runAs* moved to container level; checked by applying a patched copy -> all pods 2/2 Running)
+kubectl -n shop-frontend exec deploy/frontend -c nginx -- wget -qO- http://127.0.0.1:8080/api/
+# -> HTTP/1.1 426 Upgrade Required   (fixed: proxy_http_version 1.1; checked by editing the live ConfigMap -> backend ok hits=2)
+kubectl -n shop-frontend exec deploy/frontend -c nginx -- wget -qO- http://backend.shop-backend.svc.cluster.local:8080/   # -> backend ok hits=1
+kubectl apply -f <rogue-client.yaml with the same runAs* fix>       # deploy/rogue 2/2
 kubectl -n shop-frontend exec deploy/rogue -c curl -- curl -s -w ' [HTTP %{http_code}]' http://backend.shop-backend:8080/   # -> RBAC: access denied [HTTP 403]
-# from a non-mesh pod: curl http://<backend-pod-ip>:5670/metrics   # -> 844 lines; inbound cluster envoy_cluster_name="localhost_8080"; envoy_cluster_upstream_rq_xx{...,envoy_response_code_class="2"}; histogram buckets include le="500" (Prometheus 3 stores it as 500.0)
-kind delete cluster --name kuma-validate
+kubectl apply -f observability/kuma-policies/meshmetric.yaml
+# from a non-mesh pod: curl http://<backend-pod-ip>:5670/metrics
+# -> 844 lines; inbound cluster envoy_cluster_name="localhost_8080"; envoy_cluster_upstream_rq_xx{...,envoy_response_code_class="2"};
+#    histogram buckets exposed as le="500" (that Prometheus 3 stores it as le="500.0" is from its migration guide, not observed here)
 ```
 
 Bugs this run caught (fixed afterwards): pod-level `runAsNonRoot` vs the injected root `kuma-init`, nginx HTTP/1.0 proxying returning 426, and Mesh/policy ordering (Mesh rejected before CA secrets, policies rejected before the Mesh).
@@ -152,6 +161,7 @@ kubectl apply -f mesh/kuma/config/mesh.yaml && kubectl apply -f mesh/kuma/config
 kubectl apply -k mesh/demo-app && kubectl apply -f mesh/broken-cases/missing-permission/rogue-client.yaml   # -> all 6 pods 2/2 Running
 kubectl -n shop-frontend exec deploy/frontend -c nginx -- wget -qO- http://127.0.0.1:8080/api/   # -> backend ok hits=1
 kubectl -n shop-frontend exec deploy/rogue -c curl -- curl -s -w ' [HTTP %{http_code}]' http://backend.shop-backend:8080/   # -> RBAC: access denied [HTTP 403]
+kind delete cluster --name kuma-validate
 ```
 
 Requests in the first seconds after rollout returned 502 or a connection reset until the sidecars got their config; the first retry about 5 s later succeeded.
@@ -168,6 +178,11 @@ terraform -chdir=terraform/envs/poc apply tfplan     # run from a host that can 
 
 # NOT YET EXECUTED: bootstrap GitOps (needs the repo pushed to https://github.com/miqui/gke-kuma-platform-poc.git)
 gcloud container clusters get-credentials gke-kuma-poc --region us-central1 --project <project>
+# Grafana admin Secret BEFORE the root ApplicationSet: without it Grafana never starts, obs-kube-prometheus-stack
+# never turns Healthy, and the health-gated observability waves 11-14 never sync. Generate the password; never paste one.
+kubectl create namespace observability
+kubectl -n observability create secret generic grafana-admin \
+  --from-literal=admin-user=admin --from-literal=admin-password="$(openssl rand -base64 24)"
 kubectl apply -f gitops/root-applicationset.yaml
 ```
 
